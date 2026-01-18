@@ -1,4 +1,7 @@
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
+from logger import GLOBAL_LOGGER as logger
 from src.QuestionAnswer_Rag import ConversationalRAG
 from src.data_ingestion import DataIngestion
 from utils.S3_operations import S3Operations
@@ -6,20 +9,37 @@ from utils.model_loader import ModelLoader
 from utils.qdrant_vdb import QdrantVDB
 from utils.config_loader import load_config
 from langchain_core.documents import Document
-from typing import List, Optional, Dict
+from typing import List, Optional, Dict, Any
 
 
 app = FastAPI(title="My Personal ChatGPT API", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+@app.get("/", response_class=HTMLResponse)
+async def root() -> HTMLResponse:
+    return HTMLResponse(content="<h1>Welcome to My Personal ChatGPT API</h1>", status_code=200)
+
+
 @app.get("/health")
-async def health_check():
-    return {"status": "ok"}
+async def health_check() -> Dict[str, str]:
+    logger.info("Health check endpoint called")
+    return {"status": "ok", "message": "Health check successful"}
+
 
 @app.post("/upload")
 async def upload_files(
     files: List[UploadFile] = File(...), 
-    user_name: str = Form(...)
-):
+    user_name: str = Form(...)) -> Any:
+    
     try:
+        logger.info(f"Uploading files for user: {user_name}")
         if not user_name:
             raise HTTPException(status_code=400, detail="user_name is required as a form field.")
 
@@ -36,14 +56,17 @@ async def upload_files(
                 temp_file.write(await file.read())
             object_name = f"{object_prefix}{file.filename}"
             s3_ops.save_file(file_path=temp_file_path, bucket_name=bucket_name, object_name=object_name)
-
+            logger.info(f"Uploaded file {file.filename} to S3 at {object_name}")
+        logger.info(f"All files uploaded successfully for user: {user_name}")
         return {"message": f"{len(files)} files uploaded successfully to S3 under {user_name}"}
 
     except Exception as e:
+        logger.error(f"An error occurred while uploading files for user {user_name}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"An error occurred: {str(e)}")
 
 @app.post("/initialize_vector_db")
 async def initialize_vector_db(user_name: str = Form(...)):
+    
     try:
         if not user_name:
             raise HTTPException(status_code=400, detail="user_name is required as a form field.")
@@ -58,20 +81,23 @@ async def initialize_vector_db(user_name: str = Form(...)):
         return {"message": f"Vector database initialized with {len(file_keys)} files."}
 
     except Exception as e:
+        logger.error(f"An error occurred while initializing vector database for user {user_name}: {str(e)}")
         raise HTTPException(status_code=500, detail=f"An error occurred: {str(e)}")
 
 @app.post("/ask_question")
 async def ask_question(
     user_name: str = Form(...), 
-    question: str = Form(...), 
-    chat_history: Optional[List[Dict[str, str]]] = Form(None)):
+    question: str = Form(...)) -> Any:
+    
     try:
+        logger.info(f"Received question: {question}")
         collection_name = f"{user_name}_collection"
         rag = ConversationalRAG(user_name=user_name, collection_name=collection_name, session_id=None, search_type="similarity", search_kwargs={"k": 3})
-        answer = rag.invoke(user_input=question, chat_history=chat_history)
+        answer = rag.invoke(user_input=f"{question}", chat_history=[])
         return {"answer": answer}
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"An error occurred: {str(e)}") 
+        logger.error(f"An error occurred while answering question for user {user_name}: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"An error occurred: {str(e)}")
 
 # if __name__ == "__main__":
 #     import uvicorn
