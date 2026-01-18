@@ -9,6 +9,10 @@ providers:
   embedding: openai
   embedding_dimension: 1536 # also set for collection size in qdrant
 
+text_splitter:
+  chunk_size: 1000   
+  chunk_overlap: 200
+
 llm:
   google:
     model_name: "gemini-2.0-flash-lite"
