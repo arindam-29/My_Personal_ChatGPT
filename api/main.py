@@ -1,19 +1,22 @@
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 from logger import GLOBAL_LOGGER as logger
 from src.QuestionAnswer_Rag import ConversationalRAG
 from src.data_ingestion import DataIngestion
 from utils.S3_operations import S3Operations
-from utils.model_loader import ModelLoader
-from utils.qdrant_vdb import QdrantVDB
 from utils.config_loader import load_config
-from langchain_core.documents import Document
 from typing import List, Optional, Dict, Any
-
+from pathlib import Path
 
 app = FastAPI(title="My Personal ChatGPT API", version="1.0.0")
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+    
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -23,8 +26,8 @@ app.add_middleware(
 )
 
 @app.get("/", response_class=HTMLResponse)
-async def root() -> HTMLResponse:
-    return HTMLResponse(content="<h1>Welcome to My Personal ChatGPT API</h1>", status_code=200)
+async def root(request: Request) -> HTMLResponse:
+    return templates.TemplateResponse("index.html", {"request": request})
 
 
 @app.get("/health")

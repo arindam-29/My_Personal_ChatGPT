@@ -16,3 +16,8 @@ license = { text = "Proprietary" }
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["*"]
+
+[tool.uv.workspace]
+members = [
+    "help",
+]

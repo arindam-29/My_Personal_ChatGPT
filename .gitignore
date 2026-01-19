@@ -8,6 +8,7 @@ wheels/
 notebooks/
 data/
 logs/
+assets/
 
 # Virtual environments
 .venv

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>My Personal ChatGPT</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="/static/style.css" rel="stylesheet" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <span class="logo">🤖</span>
+      <h1>My Personal ChatGPT</h1>
+    </div>
+    <nav class="mode-switch">
+      <button class="tab-btn active" data-tab="login">Login</button>
+      <button class="tab-btn" data-tab="home">Home</button>
+      <button class="tab-btn" data-tab="upload">Upload Documents</button>
+      <button class="tab-btn" data-tab="settings">Settings</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- ============== LOGIN ============== -->
+    <section id="tab-login" class="tab-panel active">
+      <div class="card">
+        <h2>🔐 Login</h2>
+        <form id="form-login" class="form-grid" onsubmit="return false;">
+          <div class="field">
+            <label for="username">Username</label>
+            <input id="username" type="text" required />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" type="password" required />
+          </div>
+          <div class="actions">
+            <button id="btn-login" class="btn primary">Login</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============== HOME ============== -->
+    <section id="tab-home" class="tab-panel">
+      <div class="card">
+        <h2>💬 Chat with GPT</h2>
+        <form id="form-chat" class="form-grid" onsubmit="return false;">
+          <div class="field">
+            <label for="chat-input">Your Message</label>
+            <input id="chat-input" type="text" placeholder="Type your message here..." />
+          </div>
+          <div class="actions">
+            <button id="btn-send" class="btn">Send</button>
+          </div>
+        </form>
+        <div id="chat-output" class="result-block">
+          <h3>Chat Output</h3>
+          <div id="chat-response">No messages yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============== UPLOAD DOCUMENTS ============== -->
+    <section id="tab-upload" class="tab-panel">
+      <div class="card">
+        <h2>📤 Upload Documents</h2>
+        <form id="form-upload" class="form-grid" onsubmit="return false;">
+          <div class="field">
+            <label for="upload-files">Select Files</label>
+            <input id="upload-files" type="file" multiple accept=".pdf,.docx,.txt,.md,.pptx" />
+          </div>
+          <div class="actions">
+            <button id="btn-upload" class="btn primary">Upload</button>
+          </div>
+          <div class="actions">
+            <button id="btn-vector-store" class="btn primary">Initialize Vector Store</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============== SETTINGS ============== -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <h2>⚙️ Settings</h2>
+        <form id="form-settings" class="form-grid" onsubmit="return false;">
+          <div class="field">
+            <label for="aws-key">AWS API Key</label>
+            <input id="aws-key" type="text" />
+          </div>
+          <div class="field">
+            <label for="google-key">Google API Key</label>
+            <input id="google-key" type="text" />
+          </div>
+          <div class="field">
+            <label for="openai-key">OpenAI API Key</label>
+            <input id="openai-key" type="text" />
+          </div>
+          <div class="field">
+            <label for="k-param">K Parameter</label>
+            <input id="k-param" type="number" value="5" />
+          </div>
+          <div class="field">
+            <label for="doc-split">Document Split Size</label>
+            <input id="doc-split" type="number" value="1000" />
+          </div>
+          <div class="actions">
+            <button id="btn-save-settings" class="btn primary">Save Settings</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div>© My Personal ChatGPT • 2026</div>
+  </footer>
+
+  <script>
+    const tabs = document.querySelectorAll(".tab-btn");
+    const panels = document.querySelectorAll(".tab-panel");
+    tabs.forEach(btn => {
+      btn.addEventListener("click", () => {
+        tabs.forEach(b => b.classList.remove("active"));
+        panels.forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+  </script>
+  <script>
+    const API_BASE = ""; // Base URL for the FastAPI backend
+
+    // ===== LOGIN =====
+    document.getElementById("btn-login").addEventListener("click", async () => {
+      const username = document.getElementById("username").value;
+      const password = document.getElementById("password").value;
+
+      try {
+        const response = await fetch(`${API_BASE}/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+
+        if (!response.ok) {
+          throw new Error("Login failed");
+        }
+
+        const data = await response.json();
+        alert("Login successful! Token: " + data.token);
+      } catch (error) {
+        alert("Error: " + error.message);
+      }
+    });
+
+    // ===== CHAT =====
+    document.getElementById("btn-send").addEventListener("click", async () => {
+      const username = +document.getElementById("username").value || "Rudy";
+      const message = document.getElementById("chat-input").value;
+      const chatResponse = document.getElementById("chat-response");
+
+      // if (!username) {
+      //   chatResponse.textContent = "Please log in first.";
+      //   return;
+      // }
+
+      try {
+        const formData = new FormData();
+        formData.append("user_name", username);
+        formData.append("question", message);
+
+        const response = await fetch(`${API_BASE}/ask_question`, {
+          method: "POST",
+          body: formData
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to get a response from the server");
+        }
+
+        const data = await response.json();
+        chatResponse.textContent = data.answer || "No answer received.";
+      } catch (error) {
+        chatResponse.textContent = "Error: " + error.message;
+      }
+    });
+
+    // ===== UPLOAD DOCUMENTS =====
+    document.getElementById("btn-upload").addEventListener("click", async () => {
+      const files    = document.getElementById("upload-files").files;
+      const username = +document.getElementById("username").value || "Rudy";
+
+      if (files.length === 0) {
+        alert("Please select files to upload.");
+        return;
+      }
+
+      const formData = new FormData();
+      // for (const file of files) {
+      //   formData.append("files", file);
+      // }
+      [...files].forEach(f => formData.append("files", f));
+      formData.append("user_name", username);
+
+      try {
+        const response = await fetch(`${API_BASE}/upload`, {
+          method: "POST",
+          body: formData
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to upload files");
+        }
+
+        alert("Files uploaded successfully!");
+      } catch (error) {
+        alert("Error: " + error.message);
+      }
+    });
+
+    // ===== INITIALIZE VECTOR STORE =====
+    document.getElementById("btn-vector-store").addEventListener("click", async () => {
+      const username = +document.getElementById("username").value || "Rudy";
+
+      const formData = new FormData();
+      formData.append("user_name", username);
+
+      try {
+        const response = await fetch(`${API_BASE}/initialize_vector_db`, {
+          method: "POST",
+          body: formData
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to initialize vector store");
+        }
+
+        alert("Vector store initialized successfully!");
+      } catch (error) {
+        alert("Error: " + error.message);
+      }
+    });
+
+
+    // ===== SETTINGS =====
+    document.getElementById("btn-save-settings").addEventListener("click", async () => {
+      const awsKey = document.getElementById("aws-key").value;
+      const googleKey = document.getElementById("google-key").value;
+      const openaiKey = document.getElementById("openai-key").value;
+      const kParam = document.getElementById("k-param").value;
+      const docSplit = document.getElementById("doc-split").value;
+
+      try {
+        const response = await fetch(`${API_BASE}/settings`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            aws_key: awsKey,
+            google_key: googleKey,
+            openai_key: openaiKey,
+            k_param: kParam,
+            doc_split: docSplit
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to save settings");
+        }
+
+        alert("Settings saved successfully!");
+      } catch (error) {
+        alert("Error: " + error.message);
+      }
+    });
+  </script>
+</body>
+</html>
