@@ -61,7 +61,7 @@ async def upload_files(
             s3_ops.save_file(file_path=temp_file_path, bucket_name=bucket_name, object_name=object_name)
             logger.info(f"Uploaded file {file.filename} to S3 at {object_name}")
         logger.info(f"All files uploaded successfully for user: {user_name}")
-        return {"message": f"{len(files)} files uploaded successfully to S3 under {user_name}"}
+        return {"message": f"{len(files)} Files Uploaded successfully to S3 (bucket: {bucket_name}/{preindex_folder_name})"}
 
     except Exception as e:
         logger.error(f"An error occurred while uploading files for user {user_name}: {str(e)}")
@@ -81,7 +81,7 @@ async def initialize_vector_db(user_name: str = Form(...)):
         split_documents = data_ingestion.split_documents(documents=documents, chunk_size=None, chunk_overlap=None)
         data_ingestion.save_documents_to_vectorstore(documents=split_documents, user_name=user_name, collection_name=None, embedding_model=None, embedding_size=None)
         data_ingestion.move_files_within_s3(user_name=user_name, source_file_keys=file_keys, destination_folder=None, bucket_name=None)
-        return {"message": f"Vector database initialized with {len(file_keys)} files."}
+        return {"message": f"{len(file_keys)} Files added to Vector database: {user_name}_collection"}
 
     except Exception as e:
         logger.error(f"An error occurred while initializing vector database for user {user_name}: {str(e)}")

@@ -3,12 +3,8 @@ import yaml
 import streamlit as st
 from logger import GLOBAL_LOGGER as logger
 from exception.custom_exception import ProjectCustomException
+from utils.config_loader import load_config
 
-def load_config():
-    with open("./configs/config_st.yaml", "r") as file:
-        return yaml.safe_load(file)
-
-# Function to save configuration to config_st.yaml
 def save_config(config):
     with open("./configs/config_st.yaml", "w") as file:
         yaml.safe_dump(config, file)
@@ -50,7 +46,6 @@ def apply_tab_settings():
     elif embedding_model == "openai":
         selected_embedding_model = "openai"
         openai_embedding_model = st.text_input("OpenAI Embedding Model", value=config.get("embedding_model", {}).get("openai", {}).get("model_name", "text-embedding-3-small"))
-
 
     llm_model = st.selectbox(
         "LLM Model: ", 
@@ -135,3 +130,5 @@ def apply_tab_settings():
         # Save updated configuration to config.yaml
         save_config(config)
         st.success("Settings saved successfully!")
+    
+    return aws_bucket
