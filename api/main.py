@@ -4,7 +4,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from logger import GLOBAL_LOGGER as logger
-from src.QuestionAnswer_Rag import ConversationalRAG
+from src.QuestionAnswer_Rag_v3 import ConversationalRAG
 from src.data_ingestion import DataIngestion
 from utils.S3_operations import S3Operations
 from utils.config_loader import load_config
@@ -90,12 +90,13 @@ async def initialize_vector_db(user_name: str = Form(...)):
 @app.post("/ask_question")
 async def ask_question(
     user_name: str = Form(...), 
-    question: str = Form(...)) -> Any:
+    question: str = Form(...),
+    session_id: str = Form(None)) -> Any:
     
     try:
         logger.info(f"Received question: {question}")
         collection_name = f"{user_name}_collection"
-        rag = ConversationalRAG(user_name=user_name, collection_name=collection_name, session_id=None, search_type="similarity", search_kwargs={"k": 3})
+        rag = ConversationalRAG(user_name=user_name, collection_name=collection_name, session_id=session_id, search_type="similarity", search_kwargs={"k": 3})
         answer = rag.invoke(user_input=f"{question}", chat_history=[])
         return {"answer": answer}
     except Exception as e:

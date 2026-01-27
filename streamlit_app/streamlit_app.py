@@ -82,7 +82,7 @@ else:
         user_input = st.text_area("Enter your message:", placeholder="Type your message here...")
 
         if st.button("Send Message"):
-            form_data = {"user_name": st.session_state.user_name, "question": user_input}
+            form_data = {"user_name": st.session_state.user_name, "question": user_input, "session_id": session_id}
             try:
                 response = requests.post(f"{API_URL}/ask_question", data=form_data)
                 if response.status_code == 200:
