@@ -7,12 +7,14 @@ from langchain_core.messages import BaseMessage, HumanMessage, AIMessage
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
+from utils.chat_history_s3 import ChatHistory
+# from utils.chat_history_local import ChatHistory
 from utils.model_loader import ModelLoader
 from exception.custom_exception import ProjectCustomException
 from logger import GLOBAL_LOGGER as loger   
 from utils.qdrant_vdb import QdrantVDB
-from utils.chat_history import ChatHistory
-from prompts.prompt_library import PromptType, PROMPT_REGISTRY
+from prompts.prompt_library import PromptType
+from prompts.prompt_library import PROMPT_REGISTRY
 import json
 
 class ConversationalRAG:
@@ -40,8 +42,8 @@ class ConversationalRAG:
             self.contextualize_prompt: ChatPromptTemplate = PROMPT_REGISTRY[PromptType.CONTEXTUALIZE_QUESTION.value]
             self.qa_prompt: ChatPromptTemplate = PROMPT_REGISTRY[PromptType.CONTEXT_QA.value]
 
-            self.chat_history_manager = ChatHistory(session_id=self.session_id, user_name=user_name, LLM=self.llm)
-
+            self.chat_history = ChatHistory(user_name=self.user_name)
+            
             self.chain = None
             if self.retriever is not None:
                 self._build_lcel_chain()
@@ -50,13 +52,13 @@ class ConversationalRAG:
         except Exception as e:
             loger.error("Failed to initialize ConversationalRAG", error=str(e))
             raise ProjectCustomException("Initialization error in ConversationalRAG", sys)
-    
+
     def invoke(self, user_input: str, chat_history: Optional[List[BaseMessage]] = None) -> str:
         """Invoke the LCEL pipeline."""
         try:
             if self.chain is None:
                 raise ProjectCustomException("RAG chain not initialized. Call load_retriever_from_faiss() before invoke().", sys)
-            chat_history = chat_history or self.chat_history_manager.load_history()
+            chat_history = chat_history or self.chat_history.load_history(session_id=self.session_id)
             payload = {"input": user_input, "chat_history": chat_history}
             
             answer = self.chain.invoke(payload)
@@ -67,11 +69,11 @@ class ConversationalRAG:
             
             chat_history.append(HumanMessage(content=user_input))
             chat_history.append(AIMessage(content=answer))
-            self.chat_history_manager.save_history(chat_history)
+            self.chat_history.save_history(chat_history, session_id=self.session_id, LLM=self.llm)
             return answer
         
         except Exception as e:
-            loger.error("Failed to invoke ConversationalRAG", error=str(e), session_id=self.session_id)
+            loger.error("Failed to invoke ConversationalRAG", error=str(e))
             raise ProjectCustomException("Invocation error in ConversationalRAG", sys)
 
     @staticmethod
@@ -113,13 +115,13 @@ class ConversationalRAG:
 
 if __name__ == "__main__":
     user_name = "admin"
-    session_id = "admin_session_001"
+    # session_id = "admin_session_001"
     collection_name = "admin_collection"
     search_type = "similarity"  # "mmr"
     search_kwargs = {"k": 3}
     
-    rag = ConversationalRAG(user_name=user_name, collection_name=collection_name, session_id=session_id, search_type=search_type, search_kwargs=search_kwargs)
-    test_question = "How many years of experience Arindam has on Mainframe? Think and answer step by step."
-    chat_history = rag.load_session()
-    answer = rag.invoke(user_input=test_question, chat_history=chat_history)
+    rag = ConversationalRAG(user_name=user_name, collection_name=collection_name, session_id=None, search_type=search_type, search_kwargs=search_kwargs)
+    test_question = "When is Luna's ongoing flight date?"
+    # chat_history = []
+    answer = rag.invoke(user_input=test_question, chat_history=None)
     print("Answer:", answer)

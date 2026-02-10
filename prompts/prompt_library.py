@@ -1,4 +1,4 @@
-from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder, SystemMessagePromptTemplate
 from enum import Enum
 
 # Prompt for contextual question rewriting
@@ -23,14 +23,16 @@ context_qa_prompt = ChatPromptTemplate.from_messages([
     ("human", "{input}"),
 ])
 
-file_name_generator_prompt = ChatPromptTemplate.from_messages([
-    ("system", (
-        "You are an AI assistant that generates concise and relevant file names based on the {chat_history} provided. "
-        "Create a file name that accurately reflects the main topic or purpose of the chat. "
-        "Avoid using special characters and ensure the name is suitable for use as a file name."
-    )),
-    MessagesPlaceholder("chat_history"),
-])
+file_name_generator_prompt = ChatPromptTemplate.from_template(
+    """
+    You are an assistant that generates descriptive file names (AWS S3 Compatible and not longer than 50 characters) based on chat history. Analyze the following chat history and generate a concise file name that summarizes the conversation.
+
+    Chat History:
+    {chat_history}
+
+    File Name:
+    """
+)
 
 # Central dictionary to register prompts
 PROMPT_REGISTRY = {

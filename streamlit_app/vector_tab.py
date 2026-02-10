@@ -1,6 +1,7 @@
 import streamlit as st
 import requests
 import json
+from api import main_modules
 from logger import GLOBAL_LOGGER as logger
 from exception.custom_exception import ProjectCustomException
 from utils.config_loader import load_config
@@ -34,9 +35,14 @@ def apply_vector_tab_settings(API_URL, user_name):
 
     if st.button("Initialize Vector Database"):
         try:
-            response = requests.post(f"{API_URL}/initialize_vector_db", data={"user_name": user_name})
-            if response.status_code == 200:
-                st.success(response.json()['message'])
+            # response = requests.post(f"{API_URL}/initialize_vector_db", data={"user_name": user_name})
+            # if response.status_code == 200:
+            #     st.success(response.json()['message'])
+            
+            response = main_modules.initialize_vector_db(user_name)
+            if response:
+                st.success(response.get('message', 'Vector database initialized successfully.'))
+            
             else:
                 st.error(f"Failed to initialize vector database: {response.text}")
         except Exception as e:

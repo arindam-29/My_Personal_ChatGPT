@@ -128,6 +128,40 @@ class S3Operations:
         except Exception as e:
             raise ProjectCustomException(f"Failed to delete files in S3 bucket {bucket_name} with prefix {prefix}", sys)
 
+    def upload_to_s3(self, bucket_name: str, object_name: str, data: str):
+        """
+        Upload string data to an S3 bucket as an object.
+        bucket_name: Name of the S3 bucket
+        object_name: S3 object name
+        data: String data to upload
+        """
+        try:
+            self.s3_client.put_object(Bucket=bucket_name, Key=object_name, Body=data)
+            logger.info(f"Data uploaded to {bucket_name}/{object_name}")
+        except Exception as e:
+            raise ProjectCustomException(f"Failed to upload data to {bucket_name}/{object_name} in S3", sys)
+    
+    def download_from_s3(self, bucket_name: str, object_name: str) -> Optional[str]:
+        """
+        Download an object from S3 and return its content as a string.
+        bucket_name: Name of the S3 bucket
+        object_name: S3 object name
+        Returns:
+            Content of the object as a string, or None if the object does not exist
+        """
+        try:
+            response = self.s3_client.get_object(Bucket=bucket_name, Key=object_name)
+            content = response['Body'].read().decode('utf-8')
+            logger.info(f"Data downloaded from {bucket_name}/{object_name}")
+            return content
+        
+        except self.s3_client.exceptions.NoSuchKey:
+            logger.warning(f"Object {object_name} not found in bucket {bucket_name}")
+            return None
+        except Exception as e:
+            raise ProjectCustomException(f"Failed to download data from {bucket_name}/{object_name} in S3", sys)
+
+
 
 if __name__ == "__main__":
     # Load Configuration:
